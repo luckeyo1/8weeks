@@ -43,15 +43,25 @@ const formSchema = z
 
 type FormValues = z.infer<typeof formSchema>;
 
-/** group 이 있으면 그 기도방에 올린다 (방 사람 모두가 함께 기도) */
+/**
+ * 기도제목 만들기. 내 기도방이 있으면 "어디에 나눌까요?"에서 개인 / 기도방을 고른다.
+ * 기도방을 고르면 방 사람 모두가 함께 기도하는 사람으로 등록된다.
+ */
 export function CreatePrayerForm({
-  group,
+  groups = [],
+  initialGroupId = null,
 }: {
-  group?: { id: string; name: string } | null;
+  groups?: { id: string; name: string }[];
+  initialGroupId?: string | null;
 } = {}) {
   const router = useRouter();
   const toast = useToast();
   const [pending, startTransition] = useTransition();
+  /** "" = 개인 기도제목, 아니면 기도방 id */
+  const [target, setTarget] = useState<string>(
+    initialGroupId && groups.some((g) => g.id === initialGroupId) ? initialGroupId : "",
+  );
+  const group = groups.find((g) => g.id === target) ?? null;
 
   const {
     register,
@@ -98,11 +108,38 @@ export function CreatePrayerForm({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6">
-      {group && (
-        <p className="rounded-card bg-primary-soft px-4 py-3 text-sm leading-relaxed text-ink">
-          <span className="font-semibold text-primary">{group.name}</span> 기도방에 올려요. 방 사람
-          모두가 함께 기도해요.
-        </p>
+      {groups.length > 0 && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-sm font-medium text-ink">어디에 나눌까요?</legend>
+          {[
+            { id: "", name: "개인으로", hint: "링크로 원하는 사람만 초대해요" },
+            ...groups.map((g) => ({ id: g.id, name: `${g.name} 기도방`, hint: "방 사람 모두가 함께 기도해요" })),
+          ].map((o) => {
+            const selected = target === o.id;
+            return (
+              <label
+                key={o.id || "personal"}
+                className={cn(
+                  "flex min-h-[56px] cursor-pointer items-center gap-3 rounded-card border px-4 py-2 transition-colors",
+                  selected ? "border-primary bg-primary-soft" : "border-line bg-surface",
+                )}
+              >
+                <input
+                  type="radio"
+                  name="prayer-target"
+                  value={o.id}
+                  checked={selected}
+                  onChange={() => setTarget(o.id)}
+                  className="h-4 w-4 shrink-0 accent-primary"
+                />
+                <span className="min-w-0">
+                  <span className="block truncate text-[15px] text-ink">{o.name}</span>
+                  <span className="block text-[12px] text-ink-soft">{o.hint}</span>
+                </span>
+              </label>
+            );
+          })}
+        </fieldset>
       )}
       <Input
         label="기도제목"
@@ -113,7 +150,8 @@ export function CreatePrayerForm({
         {...register("title", {
           onChange: (e) => setTitleLen(e.target.value.trim().length),
         })}
-        autoFocus
+        // 나눌 곳을 먼저 고르게 할 때는 키보드가 바로 올라오지 않게
+        autoFocus={groups.length === 0}
       />
 
       <Textarea
@@ -163,12 +201,18 @@ export function CreatePrayerForm({
 
       {/* 공개 범위 고정 (명세 9) */}
       <div className="rounded-card bg-primary-soft/60 px-4 py-3 text-sm text-primary">
-        링크 또는 QR을 받은 사람만 볼 수 있어요.
+        {group
+          ? `'${group.name}' 기도방 사람들만 볼 수 있어요.`
+          : "링크 또는 QR을 받은 사람만 볼 수 있어요."}
       </div>
 
       {/* Privacy 안내 (명세 54) */}
       <div className="flex flex-col gap-1 text-xs leading-relaxed text-ink-soft">
-        <p>기도제목은 링크 또는 QR을 받은 사람에게 보여요.</p>
+        <p>
+          {group
+            ? "기도제목은 이 기도방에 들어온 사람에게 보여요. 방을 나가면 방에서 내려가요."
+            : "기도제목은 링크 또는 QR을 받은 사람에게 보여요."}
+        </p>
         <p>
           다른 사람의 건강·가정사처럼 민감한 내용은 당사자의 동의를 구하고
           신중히 적어주세요.

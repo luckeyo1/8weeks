@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { requireProfile } from "@/features/auth/service";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { CreatePrayerForm } from "@/features/prayer/CreatePrayerForm";
-import { requireGroupMember } from "@/services/groups";
+import { getMyGroups } from "@/services/groups";
 
 export const metadata: Metadata = {
   title: "기도제목 만들기",
@@ -11,31 +11,29 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-/** 기도제목 만들기. ?group=<id> 면 그 기도방에 올린다(방 사람만, 열린 방만). */
+/**
+ * 기도제목 만들기. 내 기도방이 있으면 "어디에 나눌까요?"로 개인 / 기도방을 고른다.
+ * ?group=<id> 가 내 (열린) 기도방이면 그 방을 미리 고른다 — 방 안의 "기도제목 올리기".
+ */
 export default async function NewPrayerPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const profile = await requireProfile();
-  const sp = await searchParams;
-  const groupId = typeof sp.group === "string" ? sp.group : null;
-
-  let group: { id: string; name: string } | null = null;
-  if (groupId) {
-    try {
-      const { group: g } = await requireGroupMember(groupId, profile.id);
-      if (g.status === "ACTIVE") group = { id: g.id, name: g.name };
-    } catch {
-      group = null; // 방 사람이 아니거나 기능 준비 전이면 개인 기도제목으로
-    }
-  }
+  const [sp, myGroups] = await Promise.all([searchParams, getMyGroups(profile.id)]);
+  const groups = (myGroups ?? []).map((g) => ({ id: g.groupId, name: g.name }));
+  const requested = typeof sp.group === "string" ? sp.group : null;
+  const initialGroupId = requested && groups.some((g) => g.id === requested) ? requested : null;
 
   return (
     <div>
-      <PageHeader title="기도제목 만들기" backHref={group ? `/groups/${group.id}` : "/home"} />
+      <PageHeader
+        title="기도제목 만들기"
+        backHref={initialGroupId ? `/groups/${initialGroupId}` : "/home"}
+      />
       <div className="pt-4">
-        <CreatePrayerForm group={group} />
+        <CreatePrayerForm groups={groups} initialGroupId={initialGroupId} />
       </div>
     </div>
   );

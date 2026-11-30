@@ -22,7 +22,6 @@ export default async function GroupsPage() {
     <div className="flex flex-col gap-4">
       <PageHeader
         title="기도방"
-        backHref="/home"
         right={
           groups !== null ? (
             <Link

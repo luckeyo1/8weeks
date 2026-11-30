@@ -4,6 +4,7 @@ import { requireProfile } from "@/features/auth/service";
 import { isAdmin } from "@/features/admin/guard";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { SignOutButton } from "@/features/auth/SignOutButton";
 import { DeleteAccountButton } from "@/features/auth/DeleteAccountButton";
 import { PushToggle } from "@/features/push/PushToggle";
@@ -48,7 +49,7 @@ export default async function ProfilePage({
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-xl font-bold text-ink">내 정보</h1>
+      <PageHeader title="내 정보" backHref="/home" />
 
       <div className="card flex items-center gap-4 p-5">
         <Avatar name={profile.nickname} src={profile.profileImageUrl} size={56} />
