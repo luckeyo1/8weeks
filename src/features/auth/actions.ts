@@ -10,7 +10,7 @@ import {
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { generateRecoveryCode, normalizeRecoveryCode } from "@/lib/auth/recovery";
 import { getCfEnv } from "@/lib/cf";
-import { dbFirst, dbRun, newId } from "@/lib/db";
+import { dbFirst, dbRun, isMissingSchemaError, newId } from "@/lib/db";
 import { publicEnv } from "@/lib/env";
 import { isMissingTableError } from "@/services/bible";
 import { getKakaoConfig } from "./kakao";
@@ -164,12 +164,12 @@ export async function signOut(): Promise<void> {
   store.delete(SESSION_COOKIE);
 }
 
-/** 테이블이 아직 없는(마이그레이션 미적용) 부가 기록 삭제는 조용히 건너뛴다. */
+/** 테이블·열이 아직 없는(마이그레이션 미적용) 부가 기록 삭제는 조용히 건너뛴다. */
 async function deleteOptional(sql: string, params: unknown[]): Promise<void> {
   try {
     await dbRun(sql, params);
   } catch (e) {
-    if (isMissingTableError(e)) return;
+    if (isMissingTableError(e) || isMissingSchemaError(e)) return;
     throw e;
   }
 }
@@ -227,6 +227,17 @@ export async function deleteAccount(): Promise<ActionResult> {
       uid,
     ]);
     await deleteOptional("delete from push_subscriptions where user_id = ?", [uid]);
+    // 기도방: 내가 만든 방은 없앤다(다른 사람이 올린 기도제목은 방에서만 내려가고 함께 기도는 이어진다),
+    // 내가 들어간 방의 참여 기록은 지운다
+    await deleteOptional(
+      "update prayers set group_id = null where group_id in (select id from prayer_groups where owner_id = ?)",
+      [uid],
+    );
+    await deleteOptional(
+      "delete from prayer_group_members where user_id = ? or group_id in (select id from prayer_groups where owner_id = ?)",
+      [uid, uid],
+    );
+    await deleteOptional("delete from prayer_groups where owner_id = ?", [uid]);
     // 신고 기록: 내가 한 신고 + 내 기도제목에 접수된 신고
     await deleteOptional(
       "delete from prayer_reports where reporter_id = ? or prayer_id in (select id from prayers where owner_id = ?)",

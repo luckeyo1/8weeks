@@ -12,6 +12,8 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: [
         "/join/",
+        "/g/",
+        "/groups",
         "/prayers/",
         "/profile",
         "/home",

@@ -234,7 +234,7 @@ src/
     bible/                  #   오늘의 말씀(verses.ts, 자동 생성) · 66권/장 도우미(books.ts)
   types/                    # db(Row) / domain(화면용) 타입
 worker.ts                   # Workers 진입점: OpenNext 워커 + 크론(매일 알림)
-migrations/0001_init.sql    # D1 스키마 (SQLite) — 이후 0002~0014 증분
+migrations/0001_init.sql    # D1 스키마 (SQLite) — 이후 0002~0015 증분
 seed.sql                    # 개발용 seed (마이그레이션과 분리)
 wrangler.jsonc              # Workers + D1 바인딩
 open-next.config.ts
@@ -281,6 +281,9 @@ open-next.config.ts
   목소리 고르기·들어보기 + 기기별 고음질 음성 받는 법 안내)
 - [x] 성경 하이라이트 (절을 눌러 여러 절 선택 → 4가지 색으로 표시·지우기, 계정에 저장·본인만 보임,
   성경 탭 "내 하이라이트" + `/bible/highlights` 모아보기, migrations/0014)
+- [x] 그룹 기도방 (목장·셀: 초대 링크 한 번으로 들어오고, 각자 기도제목을 올리면 방 사람 모두가 함께 기도.
+  제목마다 기간·연장·응답은 기존 그대로, 댓글·채팅 없음. 방장: 이름 바꾸기·링크 새로 만들기·내보내기·닫기,
+  방 사람: 나가기. 최대 50명, migrations/0015)
 - [x] PC "작은 창" (홈 › 작은 창으로 띄우기: 다른 창 위에 늘 떠 있는 미니 창 — 오늘의 말씀, 남은 기도 수,
   오늘 읽은 곳·이어 읽기. 기도 제목·내용은 넣지 않음. PC 크롬·엣지 116+ 전용, Document Picture-in-Picture)
 - [x] 이용 통계 (기능별 하루 사용 횟수 합계만, 누가 썼는지 저장 안 함 → 관리자 › 이용 통계, migrations/0013)
@@ -342,6 +345,24 @@ open-next.config.ts
 - **이용 통계**: `track()`(`src/lib/analytics.ts`)이 이벤트 이름만 `/api/track` 으로 보내고, 서버는
   `usage_events`(날짜, 이벤트, 횟수)에 합계만 올립니다. 사용자 id·기도 정보는 저장하지 않으며 로그인한
   요청만 셉니다. 관리자 화면 › 이용 통계에서 최근 7일/그 전 7일과 듣기 비율을 봅니다.
+- **그룹 기도방**: 방 기도제목 = `prayers.group_id` 가 있는 기도제목입니다. 올리는 순간 방 사람 모두를
+  `prayer_participants` 로 등록하고, 나중에 들어온 사람은 진행 중인 방 기도제목에 등록합니다 → 홈·기도 체크·매일
+  알림·작은 창·관리자 통계가 그대로 동작합니다.
+  - 방을 나가거나 내보내지면: 그 사람의 방 기도제목 참여가 끝나고, 그 사람이 올린 기도제목은 방에서 내려가며
+    방 사람들의 참여도 끝납니다(따로 초대받은 사람은 그대로). 내보낸 사람은 같은 링크로 다시 못 들어옵니다.
+  - 방을 닫으면 새로 들어오거나 올릴 수 없고, 이미 올린 기도제목은 기간이 끝날 때까지 이어집니다.
+  - 초대 페이지(`/g/<토큰>`)는 들어오기 전 방 이름·방장·인원만 보여 주고, 링크 미리보기(OG)에는 방 이름도 넣지 않습니다.
+  - 계정 삭제 시: 내가 만든 방은 없어지고(다른 사람 기도제목은 방에서만 내려감), 내 방 참여 기록은 지웁니다.
+  - 코드: `src/lib/groups.ts`(규칙·테스트), `src/services/groups.ts`, `src/features/groups/`, `src/app/(app)/groups/`, `src/app/g/[token]/`.
+  - `0015_prayer_groups` 적용 전에는 기도방이 "준비 중"으로 보이고 나머지는 그대로입니다. D1 콘솔에서는 한 줄씩:
+
+    ```sql
+    create table if not exists prayer_groups (id text primary key, owner_id text not null references users(id), name text not null check (length(name) between 1 and 30), description text check (description is null or length(description) <= 200), invite_token text not null unique, status text not null default 'ACTIVE' check (status in ('ACTIVE','CLOSED')), created_at text not null default (datetime('now')), updated_at text not null default (datetime('now')));
+    create table if not exists prayer_group_members (group_id text not null references prayer_groups(id), user_id text not null references users(id), role text not null default 'MEMBER' check (role in ('LEADER','MEMBER')), status text not null default 'ACTIVE' check (status in ('ACTIVE','LEFT','REMOVED')), joined_at text not null default (datetime('now')), left_at text, primary key (group_id, user_id));
+    create index if not exists group_members_user_idx on prayer_group_members(user_id, status);
+    alter table prayers add column group_id text references prayer_groups(id);
+    create index if not exists prayers_group_idx on prayers(group_id);
+    ```
 - **PC 작은 창**: `src/features/mini` — `MiniWindowProvider`(앱 영역 전체를 감싸 화면을 옮겨도 유지)가
   `documentPictureInPicture.requestWindow` 로 창을 열고 본 창의 스타일을 복사한 뒤 React portal 로 그립니다.
   데이터는 `/api/mini`(로그인 본인, 기도 제목 없음)에서 열 때·5분마다·작은 창으로 포커스가 옮겨 갈 때 다시 받습니다.

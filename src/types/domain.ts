@@ -33,6 +33,63 @@ export interface ParticipatingPrayer {
   participantStatus: ParticipantStatus;
   /** 내가 만든 기도에서만: 함께 기도하는 사람 이름(참여 순). 사람이 먼저 보이게(원칙) */
   companions?: string[];
+  /** 그룹 기도방에 올린 기도제목이면 그 방 (migrations/0015) */
+  group?: { id: string; name: string } | null;
+}
+
+/** ── 그룹 기도방 (migrations/0015) ─────────────────── */
+export type GroupRole = "LEADER" | "MEMBER";
+
+export interface GroupSummary {
+  groupId: string;
+  name: string;
+  description: string | null;
+  myRole: GroupRole;
+  memberCount: number;
+  /** 진행 중인 기도제목 수 */
+  activePrayerCount: number;
+}
+
+export interface GroupMember {
+  userId: string;
+  nickname: string | null;
+  role: GroupRole;
+  isMe: boolean;
+}
+
+export interface GroupRoom {
+  groupId: string;
+  name: string;
+  description: string | null;
+  myRole: GroupRole;
+  leaderName: string;
+  /** 방 초대 링크 (방 사람 누구나 공유할 수 있다) */
+  inviteUrl: string;
+  members: GroupMember[];
+  /** 진행 중인 기도제목 (내가 올린 것은 mine=true) */
+  prayers: { prayer: ParticipatingPrayer; mine: boolean }[];
+  /** 최근 30일 안에 기간이 끝난 기도제목 (응답·변화 소식 확인용) */
+  ended: {
+    prayerId: string;
+    title: string;
+    ownerName: string;
+    status: PrayerStatus;
+    endDate: string;
+    mine: boolean;
+  }[];
+}
+
+export interface GroupInvitePreview {
+  token: string;
+  name: string;
+  leaderName: string;
+  memberCount: number;
+  status: "ACTIVE" | "CLOSED";
+  /** GUEST=비로그인, NONE=아직 아님, MEMBER=이미 방에 있음, REMOVED=방장이 내보냄 */
+  relation: "GUEST" | "NONE" | "MEMBER" | "REMOVED";
+  /** 이미 방에 있으면 방 id (바로 이동) */
+  groupId: string | null;
+  full: boolean;
 }
 
 /** 홈 "시작하기" 체크리스트 진행 (기존 데이터에서 계산) */

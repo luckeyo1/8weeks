@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { getAuthUser, getMyProfile } from "@/features/auth/service";
-import { dbFirst, dbRun, newId } from "@/lib/db";
+import { dbAll, dbBatch, dbFirst, dbRun, newId } from "@/lib/db";
+import { requireGroupMember } from "@/services/groups";
 import { AppError, toActionError, ok, type ActionResult } from "@/lib/errors";
 import { generateShareToken } from "@/lib/token";
 import { appTodayISO, computeEndDate } from "@/lib/date";
@@ -39,17 +40,27 @@ function isUniqueViolation(e: unknown): boolean {
   return e instanceof Error && /UNIQUE|constraint/i.test(e.message);
 }
 
-/** 기도제목 생성 (명세 9/11) */
+/**
+ * 기도제목 생성 (명세 9/11).
+ * groupId 가 있으면 그 기도방에 올린다 — 방 사람 모두를 함께 기도하는 사람으로 등록한다.
+ */
 export async function createPrayer(input: {
   title: string;
   description?: string;
   durationDays: number;
-}): Promise<ActionResult<{ prayerId: string }>> {
+  groupId?: string;
+}): Promise<ActionResult<{ prayerId: string; groupId: string | null }>> {
   try {
     const userId = await requireUserId();
     const parsed = createPrayerSchema.safeParse(input);
     if (!parsed.success) {
       throw new AppError("VALIDATION", parsed.error.issues[0]?.message);
+    }
+
+    const groupId = input.groupId ?? null;
+    if (groupId) {
+      const { group } = await requireGroupMember(groupId, userId);
+      if (group.status !== "ACTIVE") throw new AppError("NOT_FOUND", "닫힌 기도방이에요.");
     }
 
     const start = appTodayISO();
@@ -60,8 +71,11 @@ export async function createPrayer(input: {
     for (let attempt = 0; attempt < 3 && !inserted; attempt += 1) {
       try {
         await dbRun(
-          `insert into prayers (id, owner_id, title, description, status, start_date, end_date, share_token, extension_count)
-           values (?, ?, ?, ?, 'ACTIVE', ?, ?, ?, 0)`,
+          groupId
+            ? `insert into prayers (id, owner_id, title, description, status, start_date, end_date, share_token, extension_count, group_id)
+               values (?, ?, ?, ?, 'ACTIVE', ?, ?, ?, 0, ?)`
+            : `insert into prayers (id, owner_id, title, description, status, start_date, end_date, share_token, extension_count)
+               values (?, ?, ?, ?, 'ACTIVE', ?, ?, ?, 0)`,
           [
             prayerId,
             userId,
@@ -70,6 +84,7 @@ export async function createPrayer(input: {
             start,
             end,
             generateShareToken(),
+            ...(groupId ? [groupId] : []),
           ],
         );
         inserted = true;
@@ -80,8 +95,26 @@ export async function createPrayer(input: {
     }
     if (!inserted) throw new AppError("UNKNOWN");
 
+    if (groupId) {
+      // 방 사람 모두(나 제외)를 함께 기도하는 사람으로
+      const members = await dbAll<{ user_id: string }>(
+        "select user_id from prayer_group_members where group_id = ? and status = 'ACTIVE' and user_id != ?",
+        [groupId, userId],
+      );
+      if (members.length > 0) {
+        await dbBatch(
+          members.map((m) => ({
+            sql: "insert or ignore into prayer_participants (id, prayer_id, user_id, status) values (?, ?, ?, 'ACTIVE')",
+            params: [newId(), prayerId, m.user_id],
+          })),
+        );
+      }
+      revalidatePath(`/groups/${groupId}`);
+      revalidatePath("/home");
+    }
+
     revalidatePath("/my-prayers");
-    return ok({ prayerId });
+    return ok({ prayerId, groupId });
   } catch (e) {
     return toActionError(e);
   }

@@ -44,6 +44,8 @@ export type PrayerRow = {
   created_at: string;
   updated_at: string;
   closed_at: string | null;
+  /** 그룹 기도방 (migrations/0015 전에는 열이 없어 undefined) */
+  group_id?: string | null;
 };
 
 export type ParticipantRow = {

@@ -123,6 +123,15 @@ export function PrayerCard({
           </>
         )}
         {own && <div className="flex-1" />}
+        {prayer.group && (
+          <Link
+            href={`/groups/${prayer.group.id}`}
+            className="max-w-[40%] shrink-0 truncate rounded-pill border border-line px-2 py-0.5 text-[11px] text-ink-soft hover:border-primary/40"
+            aria-label={`${prayer.group.name} 기도방`}
+          >
+            {prayer.group.name}
+          </Link>
+        )}
         <DDayBadge label={dday} />
       </div>
 
