@@ -10,25 +10,29 @@ test("랜딩 페이지가 히어로와 CTA를 보여준다 (명세 61)", async (
   await expect(
     page.getByRole("heading", { name: /다음 만남까지 함께 품어요/ }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "시작하기" })).toBeVisible();
+  // 히어로와 맨 아래에 같은 시작 버튼이 있다 (카카오가 켜져 있으면 히어로는 "아이디로 시작하기")
+  await expect(page.getByRole("link", { name: /시작하기/ }).first()).toBeVisible();
+  // 지금 있는 기능 소개 (기도방·말씀)
+  await expect(page.getByRole("heading", { name: /기도방 하나로/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /말씀도 곁에/ })).toBeVisible();
 });
 
 test("시작하기 → 가입 화면 (아이디/비밀번호)", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "시작하기" }).click();
+  await page.getByRole("link", { name: /시작하기/ }).first().click();
   await expect(page).toHaveURL(/\/signup/);
   await expect(page.getByLabel("아이디")).toBeVisible();
-  await expect(page.getByLabel("비밀번호")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "비밀번호" })).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "가입하고 시작하기" }),
+    page.getByRole("button", { name: "내 기도 동행 시작하기" }),
   ).toBeVisible();
 });
 
 test("로그인 화면 → 가입 화면 이동", async ({ page }) => {
   await page.goto("/login");
   await expect(page.getByLabel("아이디")).toBeVisible();
-  await expect(page.getByLabel("비밀번호")).toBeVisible();
-  await expect(page.getByRole("button", { name: "로그인" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "비밀번호" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "로그인", exact: true })).toBeVisible();
   await page.getByRole("link", { name: "가입하기" }).click();
   await expect(page).toHaveURL(/\/signup/);
 });
