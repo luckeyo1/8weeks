@@ -28,9 +28,10 @@ export default async function NewPrayerPage({
 
   return (
     <div>
+      {/* 하단 탭에서 바로 왔으면 탭 첫 화면이라 뒤로 가기 없음, 방에서 왔으면 그 방으로 */}
       <PageHeader
         title="기도제목 만들기"
-        backHref={initialGroupId ? `/groups/${initialGroupId}` : "/home"}
+        backHref={initialGroupId ? `/groups/${initialGroupId}` : undefined}
       />
       <div className="pt-4">
         <CreatePrayerForm groups={groups} initialGroupId={initialGroupId} />

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Textarea } from "@/components/ui/Textarea";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { GroupChip } from "@/components/GroupChip";
 import { useToast } from "@/components/ui/Toast";
 import { QRModal } from "./QRModal";
 import { ShareActions } from "./ShareActions";
@@ -83,7 +84,10 @@ export function OwnerPrayerView({
       {/* 정보 카드 */}
       <section className="card flex flex-col gap-3 p-5">
         <div className="flex items-start justify-between gap-3">
-          <StatusBadge status={detail.status} />
+          <span className="flex min-w-0 items-center gap-2">
+            <StatusBadge status={detail.status} />
+            {detail.group && <GroupChip group={detail.group} />}
+          </span>
           {(isActive || isExpired) && (
             <span className="text-sm text-ink-soft">{dday}</span>
           )}

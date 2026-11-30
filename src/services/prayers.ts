@@ -249,6 +249,7 @@ export async function getOwnedPrayers(
     ids,
   );
   const countMap = new Map(counts.map((c) => [c.prayer_id, c.n]));
+  const groupNames = await getGroupNames(prayers.map((p) => p.group_id));
 
   return prayers.map((p) => ({
     prayerId: p.id,
@@ -260,6 +261,7 @@ export async function getOwnedPrayers(
     daysLeft: daysLeft(p.end_date, today),
     participantCount: countMap.get(p.id) ?? 0,
     extensionCount: p.extension_count,
+    group: groupOf(p, groupNames),
   }));
 }
 
@@ -328,6 +330,7 @@ export async function getOwnerPrayerDetail(
     })),
     updates: updates.map(toUpdateView),
     closedAt: prayer.closed_at,
+    group: groupOf(prayer, await getGroupNames([prayer.group_id])),
   };
 }
 
@@ -394,6 +397,7 @@ export async function getParticipantPrayerDetail(
     recentDays,
     recentWindow: RECENT_WINDOW_DAYS,
     latestUpdate,
+    group: groupOf(prayer, await getGroupNames([prayer.group_id])),
   };
 }
 

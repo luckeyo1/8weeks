@@ -10,6 +10,7 @@ import {
 } from "@/services/admin";
 import { getUsageStats } from "@/services/usage";
 import { AdminDashboard } from "@/features/admin/AdminDashboard";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 export const metadata: Metadata = {
   title: "관리자",
@@ -33,9 +34,9 @@ export default async function AdminPage() {
 
   return (
     <div className="flex flex-col gap-4">
+      <PageHeader title="관리자" backHref="/profile" />
       <div>
-        <h1 className="text-xl font-bold text-ink">관리자</h1>
-        <p className="mt-1 text-sm text-ink-soft">
+        <p className="-mt-2 text-sm text-ink-soft">
           운영 현황과 기도 나눔 관계를 확인해요. 민감정보이니 신중히 다뤄주세요.
         </p>
       </div>

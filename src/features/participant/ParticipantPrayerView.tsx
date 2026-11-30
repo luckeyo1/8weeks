@@ -6,6 +6,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { GroupChip } from "@/components/GroupChip";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/lib/cn";
 import { formatDDay, formatKoreanRange, appTodayISO } from "@/lib/date";
@@ -86,6 +87,11 @@ export function ParticipantPrayerView({
             <StatusBadge status={detail.status} />
           )}
         </div>
+        {detail.group && (
+          <p className="-mt-1 flex items-center gap-1.5 text-xs text-ink-soft">
+            <GroupChip group={detail.group} />에 올린 기도제목
+          </p>
+        )}
 
         <h1 className="text-lg font-bold leading-snug text-ink">
           {detail.title}

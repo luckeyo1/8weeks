@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { requireProfile } from "@/features/auth/service";
 import { getOwnedPrayers, getParticipatingPrayers } from "@/services/prayers";
 import { MyPrayersTabs } from "@/features/prayer/MyPrayersTabs";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 export const metadata: Metadata = {
   title: "나의 기도",
@@ -19,7 +20,7 @@ export default async function MyPrayersPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-bold text-ink">나의 기도</h1>
+      <PageHeader title="나의 기도" backHref="/profile" />
       <MyPrayersTabs owned={owned} participating={participating} />
     </div>
   );
