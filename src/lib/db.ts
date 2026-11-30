@@ -51,6 +51,11 @@ export async function dbBatch(
   );
 }
 
+/** 마이그레이션 전이라 테이블·열이 아직 없을 때 (기능을 숨기고 조용히 넘어간다) */
+export function isMissingSchemaError(e: unknown): boolean {
+  return e instanceof Error && /no such (table|column)/i.test(e.message);
+}
+
 /** COUNT(*) 헬퍼 */
 export async function dbCount(
   sql: string,

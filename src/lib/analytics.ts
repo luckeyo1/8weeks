@@ -27,6 +27,8 @@ export const ANALYTICS_EVENTS = [
   "bible_highlighted",
   "push_enabled",
   "mini_window_opened",
+  "group_created",
+  "group_joined",
 ] as const;
 
 export type AnalyticsEvent = (typeof ANALYTICS_EVENTS)[number];
@@ -58,6 +60,8 @@ export const ANALYTICS_EVENT_LABELS: Record<AnalyticsEvent, string> = {
   bible_highlighted: "하이라이트",
   push_enabled: "알림 켜기",
   mini_window_opened: "작은 창 열기",
+  group_created: "기도방 만들기",
+  group_joined: "기도방 들어가기",
 };
 
 type Props = Record<string, string | number | boolean | undefined>;

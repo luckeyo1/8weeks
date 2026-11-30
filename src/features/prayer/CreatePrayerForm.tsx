@@ -43,7 +43,12 @@ const formSchema = z
 
 type FormValues = z.infer<typeof formSchema>;
 
-export function CreatePrayerForm() {
+/** group 이 있으면 그 기도방에 올린다 (방 사람 모두가 함께 기도) */
+export function CreatePrayerForm({
+  group,
+}: {
+  group?: { id: string; name: string } | null;
+} = {}) {
   const router = useRouter();
   const toast = useToast();
   const [pending, startTransition] = useTransition();
@@ -74,10 +79,16 @@ export function CreatePrayerForm() {
         title: values.title,
         description: values.description || undefined,
         durationDays,
+        groupId: group?.id,
       });
       if (res.ok) {
-        track("prayer_created", { durationDays });
-        router.replace(`/prayers/${res.data.prayerId}?created=1`);
+        track("prayer_created", { durationDays, group: Boolean(group) });
+        if (res.data.groupId) {
+          toast.show(`'${group?.name}' 기도방에 올렸어요.`);
+          router.replace(`/groups/${res.data.groupId}`);
+        } else {
+          router.replace(`/prayers/${res.data.prayerId}?created=1`);
+        }
         router.refresh();
       } else {
         toast.show(res.message, "error");
@@ -87,6 +98,12 @@ export function CreatePrayerForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6">
+      {group && (
+        <p className="rounded-card bg-primary-soft px-4 py-3 text-sm leading-relaxed text-ink">
+          <span className="font-semibold text-primary">{group.name}</span> 기도방에 올려요. 방 사람
+          모두가 함께 기도해요.
+        </p>
+      )}
       <Input
         label="기도제목"
         placeholder="함께 기도했으면 하는 내용을 적어주세요."

@@ -8,6 +8,7 @@ import {
 } from "@/services/prayers";
 import { StarterChecklist } from "@/features/onboarding/StarterChecklist";
 import { getBibleReadingState } from "@/services/bible";
+import { getMyGroups } from "@/services/groups";
 import { DailyVerseCard } from "@/features/bible/DailyVerseCard";
 import { MiniWindowButton } from "@/features/mini/MiniWindowButton";
 import { PrayerCard } from "@/components/PrayerCard";
@@ -20,7 +21,7 @@ import {
   pickDailyVerse,
 } from "@/lib/bible/daily";
 import { dailyVerseHref } from "@/lib/bible/text";
-import type { ParticipatingPrayer } from "@/types/domain";
+import type { GroupSummary, ParticipatingPrayer } from "@/types/domain";
 
 export const metadata: Metadata = {
   title: "홈",
@@ -38,11 +39,12 @@ function byUnchecked(a: ParticipatingPrayer, b: ParticipatingPrayer) {
 export default async function HomePage() {
   const profile = await requireProfile();
   const today = appTodayISO();
-  const [shared, own, reading, starter] = await Promise.all([
+  const [shared, own, reading, starter, groups] = await Promise.all([
     getTodaysPrayers(profile.id), // 공유받아 함께 기도하는 것
     getOwnActiveChecklist(profile.id), // 내가 만든 진행 중 기도
     getBibleReadingState(profile.id, today), // 성경 읽은 곳 기록 (본인만)
     getStarterProgress(profile.id), // 시작하기 체크리스트
+    getMyGroups(profile.id), // 내 기도방 (마이그레이션 전이면 null)
   ]);
   const verse = pickDailyVerse(today);
 
@@ -93,6 +95,8 @@ export default async function HomePage() {
         reading={reading}
       />
 
+      {groups && groups.length > 0 && <GroupsSection groups={groups} />}
+
       {nothing ? (
         showStarter ? null : (
           <EmptyState
@@ -135,6 +139,61 @@ export default async function HomePage() {
           )}
         </>
       )}
+
+      {/* 기도방이 없으면 맨 아래에 조용히 권한다 */}
+      {groups && groups.length === 0 && (
+        <Link
+          href="/groups"
+          className="card flex items-center gap-3 p-4 transition-colors hover:border-primary/40"
+        >
+          <span aria-hidden className="text-xl">
+            🏠
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-semibold text-ink">목장·셀 기도방</span>
+            <span className="block text-[13px] text-ink-soft">
+              함께 모이는 사람들과 서로의 기도제목을 한곳에서 품어요.
+            </span>
+          </span>
+          <span aria-hidden className="text-ink-soft">
+            ›
+          </span>
+        </Link>
+      )}
     </div>
+  );
+}
+
+/** 내 기도방 (최대 3개) */
+function GroupsSection({ groups }: { groups: GroupSummary[] }) {
+  return (
+    <section className="flex flex-col gap-2" aria-labelledby="home-groups-heading">
+      <div className="flex items-center justify-between">
+        <h2 id="home-groups-heading" className="text-[15px] font-semibold text-ink">
+          내 기도방
+        </h2>
+        <Link href="/groups" className="px-1 py-1 text-[13px] font-medium text-primary hover:underline">
+          모두 보기
+        </Link>
+      </div>
+      <ul className="flex flex-col gap-2">
+        {groups.slice(0, 3).map((g) => (
+          <li key={g.groupId}>
+            <Link
+              href={`/groups/${g.groupId}`}
+              className="card flex items-center gap-3 px-4 py-3 transition-colors hover:border-primary/40"
+            >
+              <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-ink">{g.name}</span>
+              <span className="shrink-0 text-[13px] text-ink-soft">
+                함께 기도할 제목 {g.activePrayerCount}개
+              </span>
+              <span aria-hidden className="text-ink-soft">
+                ›
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

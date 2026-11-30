@@ -15,6 +15,12 @@ import type {
   PrayerUpdateView,
 } from "@/types/domain";
 import type { PrayerRow, PrayerUpdateRow } from "@/types/db";
+import { getGroupNames } from "@/services/groups";
+
+/** 기도제목의 방 (방 이름을 못 찾으면 null) */
+function groupOf(p: PrayerRow, names: Map<string, string>): ParticipatingPrayer["group"] {
+  return p.group_id && names.has(p.group_id) ? { id: p.group_id, name: names.get(p.group_id)! } : null;
+}
 
 /**
  * 데이터 접근 레이어 (Cloudflare D1).
@@ -107,6 +113,7 @@ export async function getParticipatingPrayers(
 
   const profiles = await fetchProfiles(prayers.map((p) => p.owner_id));
   const partByPrayer = new Map(parts.map((p) => [p.prayer_id, p]));
+  const groupNames = await getGroupNames(prayers.map((p) => p.group_id));
 
   return prayers
     .map((p): ParticipatingPrayer => {
@@ -123,6 +130,7 @@ export async function getParticipatingPrayers(
         checkedToday: checkedSet.has(p.id),
         participantId: part.id,
         participantStatus: part.status,
+        group: groupOf(p, groupNames),
       };
     })
     .sort((a, b) => a.daysLeft - b.daysLeft);
@@ -177,6 +185,7 @@ export async function getOwnActiveChecklist(
 
   const profiles = await fetchProfiles([userId]);
   const me = ownerProfile(profiles.get(userId));
+  const groupNames = await getGroupNames(prayers.map((p) => p.group_id));
 
   return prayers
     .map((p): ParticipatingPrayer => ({
@@ -192,6 +201,7 @@ export async function getOwnActiveChecklist(
       participantId: "",
       participantStatus: "ACTIVE",
       companions: companions.get(p.id) ?? [],
+      group: groupOf(p, groupNames),
     }))
     .sort((a, b) => a.daysLeft - b.daysLeft);
 }
