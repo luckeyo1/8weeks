@@ -13,6 +13,7 @@ import { DailyVerseCard } from "@/features/bible/DailyVerseCard";
 import { MiniWindowButton } from "@/features/mini/MiniWindowButton";
 import { PrayerCard } from "@/components/PrayerCard";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { appTodayISO, formatKoreanDateWithWeekday } from "@/lib/date";
 import {
@@ -67,7 +68,16 @@ export default async function HomePage() {
           <p className="text-sm text-ink-soft">
             {formatKoreanDateWithWeekday(today)}
           </p>
-          <MiniWindowButton />
+          <div className="flex shrink-0 items-center gap-2">
+            <MiniWindowButton />
+            <Link
+              href="/profile"
+              aria-label="내 정보"
+              className="rounded-full ring-offset-2 hover:ring-2 hover:ring-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <Avatar name={profile.nickname} src={profile.profileImageUrl} size={36} />
+            </Link>
+          </div>
         </div>
         <h1 className="mt-1 text-xl font-bold text-ink">
           안녕하세요, {profile.nickname}님.
@@ -80,6 +90,9 @@ export default async function HomePage() {
           </p>
         )}
       </div>
+
+      {/* 기도방이 있으면 인사말 바로 아래에서 바로 들어간다 */}
+      {groups && groups.length > 0 && <GroupsSection groups={groups} />}
 
       {showStarter && <StarterChecklist progress={starter} />}
 
@@ -94,8 +107,6 @@ export default async function HomePage() {
         }}
         reading={reading}
       />
-
-      {groups && groups.length > 0 && <GroupsSection groups={groups} />}
 
       {nothing ? (
         showStarter ? null : (
@@ -138,27 +149,6 @@ export default async function HomePage() {
             </section>
           )}
         </>
-      )}
-
-      {/* 기도방이 없으면 맨 아래에 조용히 권한다 */}
-      {groups && groups.length === 0 && (
-        <Link
-          href="/groups"
-          className="card flex items-center gap-3 p-4 transition-colors hover:border-primary/40"
-        >
-          <span aria-hidden className="text-xl">
-            🏠
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-semibold text-ink">목장·셀 기도방</span>
-            <span className="block text-[13px] text-ink-soft">
-              함께 모이는 사람들과 서로의 기도제목을 한곳에서 품어요.
-            </span>
-          </span>
-          <span aria-hidden className="text-ink-soft">
-            ›
-          </span>
-        </Link>
       )}
     </div>
   );
