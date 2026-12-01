@@ -110,6 +110,8 @@ export interface OwnedPrayerSummary {
   daysLeft: number;
   participantCount: number;
   extensionCount: number;
+  /** 기도방에 올린 기도제목이면 그 방 */
+  group?: { id: string; name: string } | null;
 }
 
 /** 작성자용 동행자 요약 (명단/해제용) */
@@ -156,6 +158,8 @@ export interface ParticipantPrayerDetail {
   recentDays: number;
   recentWindow: number;
   latestUpdate: PrayerUpdateView | null;
+  /** 기도방에 올린 기도제목이면 그 방 */
+  group?: { id: string; name: string } | null;
 }
 
 /** ── 관리자 대시보드 ─────────────────────────────── */

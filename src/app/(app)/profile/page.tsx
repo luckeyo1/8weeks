@@ -49,7 +49,7 @@ export default async function ProfilePage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="내 정보" backHref="/home" />
+      <PageHeader title="내 정보" />
 
       <div className="card flex items-center gap-4 p-5">
         <Avatar name={profile.nickname} src={profile.profileImageUrl} size={56} />
@@ -57,6 +57,33 @@ export default async function ProfilePage({
           <p className="text-lg font-semibold text-ink">{profile.nickname}</p>
           <p className="text-sm text-ink-soft">함께 기도해요</p>
         </div>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <p className="text-xs font-medium text-ink-soft">나의 활동</p>
+        <ul className="card divide-y divide-line">
+          {[
+            { href: "/my-prayers", label: "나의 기도", hint: "내가 만든 기도제목 · 함께 기도하는 기도제목" },
+            { href: "/groups", label: "기도방", hint: "목장·셀 사람들과 함께하는 방" },
+            { href: "/bible/highlights", label: "내 하이라이트", hint: "성경에서 표시한 구절" },
+            { href: "/bible", label: "성경 통독 현황", hint: "지금까지 읽은 장" },
+          ].map((item) => (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                className="flex min-h-[56px] items-center gap-3 px-4 py-2.5 hover:bg-canvas"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-medium text-ink">{item.label}</span>
+                  <span className="block truncate text-[12px] text-ink-soft">{item.hint}</span>
+                </span>
+                <span aria-hidden className="text-ink-soft">
+                  ›
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </div>
 
       <div className="flex flex-col gap-2">
@@ -124,20 +151,6 @@ export default async function ProfilePage({
           className="card flex items-center justify-between p-4 text-sm font-medium text-ink hover:border-primary/40"
         >
           <span>서비스 소개</span>
-          <span aria-hidden className="text-ink-soft">→</span>
-        </Link>
-        <Link
-          href="/prayers/new"
-          className="card flex items-center justify-between p-4 text-sm font-medium text-ink hover:border-primary/40"
-        >
-          <span>기도제목 만들기</span>
-          <span aria-hidden className="text-ink-soft">→</span>
-        </Link>
-        <Link
-          href="/bible"
-          className="card flex items-center justify-between p-4 text-sm font-medium text-ink hover:border-primary/40"
-        >
-          <span>성경 통독 현황</span>
           <span aria-hidden className="text-ink-soft">→</span>
         </Link>
       </div>

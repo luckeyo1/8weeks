@@ -13,7 +13,6 @@ import { DailyVerseCard } from "@/features/bible/DailyVerseCard";
 import { MiniWindowButton } from "@/features/mini/MiniWindowButton";
 import { PrayerCard } from "@/components/PrayerCard";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { appTodayISO, formatKoreanDateWithWeekday } from "@/lib/date";
 import {
@@ -68,16 +67,7 @@ export default async function HomePage() {
           <p className="text-sm text-ink-soft">
             {formatKoreanDateWithWeekday(today)}
           </p>
-          <div className="flex shrink-0 items-center gap-2">
-            <MiniWindowButton />
-            <Link
-              href="/profile"
-              aria-label="내 정보"
-              className="rounded-full ring-offset-2 hover:ring-2 hover:ring-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              <Avatar name={profile.nickname} src={profile.profileImageUrl} size={36} />
-            </Link>
-          </div>
+          <MiniWindowButton />
         </div>
         <h1 className="mt-1 text-xl font-bold text-ink">
           안녕하세요, {profile.nickname}님.
@@ -126,9 +116,7 @@ export default async function HomePage() {
           {/* 공유받아 함께 기도하는 사람 */}
           {sharedSorted.length > 0 && (
             <section className="flex flex-col gap-3">
-              <h2 className="text-[15px] font-semibold text-ink">
-                오늘 함께 기도할 사람
-              </h2>
+              <SectionTitle title="오늘 함께 기도할 사람" />
               <div className="flex flex-col gap-3">
                 {sharedSorted.map((p) => (
                   <PrayerCard key={p.prayerId} prayer={p} />
@@ -140,7 +128,7 @@ export default async function HomePage() {
           {/* 내가 만든 기도 (작성자 본인 체크) */}
           {ownSorted.length > 0 && (
             <section className="flex flex-col gap-3">
-              <h2 className="text-[15px] font-semibold text-ink">나의 기도</h2>
+              <SectionTitle title="나의 기도" />
               <div className="flex flex-col gap-3">
                 {ownSorted.map((p) => (
                   <PrayerCard key={p.prayerId} prayer={p} own />
@@ -150,6 +138,18 @@ export default async function HomePage() {
           )}
         </>
       )}
+    </div>
+  );
+}
+
+/** 홈 섹션 제목 + "모두 보기"(나의 기도 목록) */
+function SectionTitle({ title }: { title: string }) {
+  return (
+    <div className="flex items-center justify-between">
+      <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
+      <Link href="/my-prayers" className="px-1 py-1 text-[13px] font-medium text-primary hover:underline">
+        모두 보기
+      </Link>
     </div>
   );
 }

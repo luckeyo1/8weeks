@@ -6,10 +6,12 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Textarea } from "@/components/ui/Textarea";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { GroupChip } from "@/components/GroupChip";
 import { useToast } from "@/components/ui/Toast";
 import { QRModal } from "./QRModal";
 import { ShareActions } from "./ShareActions";
 import { DurationPicker } from "./DurationPicker";
+import { PrayerGroupShare } from "./PrayerGroupShare";
 import {
   closePrayer,
   deletePrayer,
@@ -40,10 +42,13 @@ type Sheet =
 export function OwnerPrayerView({
   detail,
   justCreated = false,
+  groups = null,
 }: {
   detail: OwnerPrayerDetail;
   /** 방금 만든 직후(?created=1): 공유 동기가 가장 높은 순간이라 초대를 앞세운다 */
   justCreated?: boolean;
+  /** 내가 속한 기도방 (기도방에 올리기). null 이면 기도방 기능 준비 전 */
+  groups?: { id: string; name: string }[] | null;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -83,7 +88,10 @@ export function OwnerPrayerView({
       {/* 정보 카드 */}
       <section className="card flex flex-col gap-3 p-5">
         <div className="flex items-start justify-between gap-3">
-          <StatusBadge status={detail.status} />
+          <span className="flex min-w-0 items-center gap-2">
+            <StatusBadge status={detail.status} />
+            {detail.group && <GroupChip group={detail.group} />}
+          </span>
           {(isActive || isExpired) && (
             <span className="text-sm text-ink-soft">{dday}</span>
           )}
@@ -161,6 +169,14 @@ export function OwnerPrayerView({
             </button>
           </section>
         ))}
+
+      {/* 기도방에 올리기 / 내리기 */}
+      <PrayerGroupShare
+        prayerId={detail.prayerId}
+        group={detail.group}
+        isActive={isActive}
+        groups={groups}
+      />
 
       {/* 동행자 명단 + 접근 해제 (작성자 운영용) */}
       {detail.participants.length > 0 && (

@@ -47,15 +47,6 @@ const ITEMS: NavItem[] = [
     icon: <Icon path="M12 5v14M5 12h14" />,
   },
   {
-    href: "/my-prayers",
-    label: "나의 기도",
-    // /prayers/new 는 "기도 만들기" 가 담당하므로 제외
-    match: (p) =>
-      p.startsWith("/my-prayers") ||
-      (p.startsWith("/prayers/") && p !== "/prayers/new"),
-    icon: <Icon path="M4 5h16M4 12h16M4 19h10" />,
-  },
-  {
     href: "/bible",
     label: "성경",
     match: (p) => p === "/bible" || p.startsWith("/bible/"),
@@ -63,8 +54,15 @@ const ITEMS: NavItem[] = [
       <Icon path="M4 5.5A1.5 1.5 0 015.5 4H11v15H5.5A1.5 1.5 0 004 20.5zM20 5.5A1.5 1.5 0 0018.5 4H13v15h5.5a1.5 1.5 0 011.5 1.5z" />
     ),
   },
+  {
+    href: "/profile",
+    label: "내 정보",
+    // "나의 기도"(내가 만든·함께 기도한 목록)는 내 정보 안에서 들어간다
+    match: (p) =>
+      p.startsWith("/profile") || p.startsWith("/my-prayers") || p.startsWith("/admin"),
+    icon: <Icon path="M12 12a4 4 0 100-8 4 4 0 000 8zM4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5" />,
+  },
 ];
-// "내 정보"는 자주 쓰지 않는 설정이라 하단 탭 대신 홈 오른쪽 위 프로필 버튼으로 들어간다
 
 export function BottomNavigation() {
   const pathname = usePathname();

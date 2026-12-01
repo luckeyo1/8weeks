@@ -49,10 +49,10 @@ export function MyPrayersTabs({
       {/* 메인 탭 */}
       <div role="tablist" aria-label="나의 기도" className="flex gap-2">
         <TabButton active={tab === "mine"} onClick={() => setTab("mine")}>
-          나의 기도
+          내가 만든
         </TabButton>
         <TabButton active={tab === "with"} onClick={() => setTab("with")}>
-          함께 기도 중
+          함께하는
         </TabButton>
       </div>
 
@@ -86,7 +86,14 @@ export function MyPrayersTabs({
                 <Link href={`/prayers/${p.prayerId}`} className="block">
                   <div className="card flex flex-col gap-2 p-4">
                     <div className="flex items-center justify-between gap-2">
-                      <StatusBadge status={p.status} />
+                      <span className="flex min-w-0 items-center gap-2">
+                        <StatusBadge status={p.status} />
+                        {p.group && (
+                          <span className="truncate rounded-pill border border-line px-2 py-0.5 text-[11px] text-ink-soft">
+                            {p.group.name}
+                          </span>
+                        )}
+                      </span>
                       {isOngoing(p.status) && (
                         <DDayBadge label={formatDDay(p.endDate, today)} />
                       )}
@@ -125,6 +132,9 @@ export function MyPrayersTabs({
                       {p.owner.nickname}
                     </p>
                     <p className="truncate text-sm text-ink-soft">{p.title}</p>
+                    {p.group && (
+                      <p className="truncate text-[11px] text-ink-soft">{p.group.name} 기도방</p>
+                    )}
                   </div>
                   {p.status === "ACTIVE" ? (
                     <DDayBadge label={formatDDay(p.endDate, today)} />
