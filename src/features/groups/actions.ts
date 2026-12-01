@@ -20,6 +20,8 @@ import {
   type GroupMemberStatus,
 } from "@/lib/groups";
 import { requireGroupMember } from "@/services/groups";
+import { computeEffectiveStatus } from "@/lib/status";
+import type { PrayerStatus } from "@/types/db";
 
 const NOT_READY = "기도방 기능을 준비하고 있어요. 잠시 후 다시 시도해 주세요.";
 
@@ -295,6 +297,110 @@ export async function closeGroup(groupId: string): Promise<ActionResult> {
       [groupId],
     );
     revalidateGroups(groupId);
+    return ok(undefined);
+  });
+}
+
+type OwnedPrayerRow = {
+  id: string;
+  owner_id: string;
+  status: PrayerStatus;
+  end_date: string;
+  group_id: string | null;
+};
+
+async function loadOwnPrayer(
+  prayerId: string,
+  uid: string,
+): Promise<OwnedPrayerRow> {
+  const prayer = await dbFirst<OwnedPrayerRow>(
+    "select id, owner_id, status, end_date, group_id from prayers where id = ?",
+    [prayerId],
+  );
+  if (!prayer || prayer.status === "DELETED") throw new AppError("NOT_FOUND");
+  if (prayer.owner_id !== uid) throw new AppError("FORBIDDEN");
+  return prayer;
+}
+
+function revalidatePrayer(prayerId: string, groupId: string) {
+  revalidateGroups(groupId);
+  revalidatePath(`/prayers/${prayerId}`);
+  revalidatePath("/my-prayers");
+}
+
+/**
+ * 이미 만든 내 기도제목을 기도방에 올린다 (진행 중인 것만, 한 방에만).
+ * 방 사람 모두(나 제외)를 함께 기도하는 사람으로 등록한다(방에 들어올 때와 같은 규칙).
+ * 지금 함께 기도하는 분은 그대로이고, 내가 접근을 해제한 분은 다시 넣지 않는다.
+ */
+export async function sharePrayerToGroup(
+  prayerId: string,
+  groupId: string,
+): Promise<ActionResult<{ groupId: string }>> {
+  return guarded(async () => {
+    const uid = await requireUser();
+    const prayer = await loadOwnPrayer(prayerId, uid);
+    if (prayer.group_id)
+      throw new AppError("VALIDATION", "이미 기도방에 올라가 있어요.");
+    if (
+      computeEffectiveStatus(prayer.status, prayer.end_date, appTodayISO()) !==
+      "ACTIVE"
+    ) {
+      throw new AppError(
+        "VALIDATION",
+        "진행 중인 기도제목만 올릴 수 있어요. 기간을 연장한 뒤 올려 주세요.",
+      );
+    }
+    const { group } = await requireGroupMember(groupId, uid);
+    if (group.status !== "ACTIVE")
+      throw new AppError("NOT_FOUND", "닫힌 기도방이에요.");
+
+    const members = await dbAll<{ user_id: string }>(
+      "select user_id from prayer_group_members where group_id = ? and status = 'ACTIVE' and user_id != ?",
+      [groupId, uid],
+    );
+    await dbBatch([
+      {
+        sql: "update prayers set group_id = ?, updated_at = datetime('now') where id = ? and group_id is null",
+        params: [groupId, prayerId],
+      },
+      ...members.map((m) => ({
+        sql: `insert into prayer_participants (id, prayer_id, user_id, status) values (?, ?, ?, 'ACTIVE')
+              on conflict(prayer_id, user_id) do update set status = 'ACTIVE', left_at = null
+              where prayer_participants.removed = 0`,
+        params: [newId(), prayerId, m.user_id],
+      })),
+    ]);
+    revalidatePrayer(prayerId, groupId);
+    return ok({ groupId });
+  });
+}
+
+/**
+ * 내 기도제목을 기도방에서 내린다. 방 사람들의 함께 기도는 끝나고(방을 나갈 때와 같은 규칙),
+ * 링크로 따로 초대한 분은 그대로다. 기도제목은 내 개인 기도제목으로 남는다.
+ */
+export async function removePrayerFromGroup(
+  prayerId: string,
+): Promise<ActionResult> {
+  return guarded(async () => {
+    const uid = await requireUser();
+    const prayer = await loadOwnPrayer(prayerId, uid);
+    const groupId = prayer.group_id;
+    if (!groupId) return ok(undefined);
+    await dbBatch([
+      {
+        sql: `update prayer_participants set status = 'LEFT', left_at = datetime('now')
+               where prayer_id = ? and status != 'LEFT'
+                 and user_id in (select user_id from prayer_group_members where group_id = ?)`,
+        params: [prayerId, groupId],
+      },
+      {
+        sql: "update prayers set group_id = null, updated_at = datetime('now') where id = ?",
+        params: [prayerId],
+      },
+    ]);
+    revalidatePrayer(prayerId, groupId);
     return ok(undefined);
   });
 }

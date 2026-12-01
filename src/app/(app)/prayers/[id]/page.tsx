@@ -6,6 +6,7 @@ import {
   getParticipantPrayerDetail,
   getViewerRelation,
 } from "@/services/prayers";
+import { getMyGroups } from "@/services/groups";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Button } from "@/components/ui/Button";
@@ -62,11 +63,18 @@ export default async function PrayerDetailPage({
 
   // 데이터 조회만 try 안에서 하고, 화면은 밖에서 그린다 (react-hooks/error-boundaries)
   let ownerDetail: OwnerPrayerDetail | null = null;
+  let ownerGroups: { id: string; name: string }[] | null = null;
   let participantDetail: ParticipantPrayerDetail | null = null;
   let message = "기도제목을 불러오지 못했어요.";
   try {
     if (relation === "OWNER") {
-      ownerDetail = await getOwnerPrayerDetail(id, profile.id);
+      const [detail, myGroups] = await Promise.all([
+        getOwnerPrayerDetail(id, profile.id),
+        getMyGroups(profile.id),
+      ]);
+      ownerDetail = detail;
+      ownerGroups =
+        myGroups?.map((g) => ({ id: g.groupId, name: g.name })) ?? null;
     } else {
       participantDetail = await getParticipantPrayerDetail(id, profile.id);
     }
@@ -79,7 +87,11 @@ export default async function PrayerDetailPage({
       <div>
         <PageHeader title="내 기도제목" backHref="/my-prayers" />
         <div className="pt-2">
-          <OwnerPrayerView detail={ownerDetail} justCreated={justCreated} />
+          <OwnerPrayerView
+            detail={ownerDetail}
+            justCreated={justCreated}
+            groups={ownerGroups}
+          />
         </div>
       </div>
     );
