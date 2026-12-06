@@ -15,6 +15,12 @@ test("랜딩 페이지가 히어로와 CTA를 보여준다 (명세 61)", async (
   // 지금 있는 기능 소개 (기도방·말씀)
   await expect(page.getByRole("heading", { name: /기도방 하나로/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: /말씀도 곁에/ })).toBeVisible();
+  // 소개 영상: 누르기 전에는 커버만 보이고 영상은 받지 않는다
+  await expect(page.getByRole("heading", { name: "40초 만에 둘러보기" })).toBeVisible();
+  const video = page.locator('video[src="/video/promo.mp4"]');
+  await expect(video).toHaveAttribute("poster", "/video/promo-poster.jpg");
+  await expect(video).toHaveAttribute("preload", "none");
+  await expect(page.getByRole("button", { name: /소개 영상 재생/ })).toBeVisible();
 });
 
 test("시작하기 → 가입 화면 (아이디/비밀번호)", async ({ page }) => {
