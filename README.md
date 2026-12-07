@@ -290,6 +290,9 @@ open-next.config.ts
 - [x] 기도제목 신고 (함께 기도하는 사람 → 운영자 관리 화면에서 확인 완료/숨기기,
   구글 플레이 사용자 제작 콘텐츠 정책 대응, migrations/0010)
 - [x] 계정 삭제 안내 페이지(`/account-deletion`, 플레이스토어 '계정 삭제 URL')
+- [x] 랜딩 소개 영상 (`public/video/promo.mp4`, 40초 세로 영상 — 예시 계정으로 찍은 실제 화면.
+  누르기 전에는 커버(`promo-poster.jpg`)만 보이고 영상은 받지 않음. Workers 정적 자산은 Range 를 무시하므로
+  `/video/*` 만 `assets.run_worker_first` 로 `worker.ts` 를 거쳐 206 으로 잘라 줌 — iOS Safari 재생에 필요)
 
 ---
 
@@ -388,6 +391,17 @@ open-next.config.ts
 - **배포 시** `npm run db:migrate:remote` 로 `0008`·`0009` 를 적용해야 읽은 곳 기록이
   나타납니다. 적용 전에는 말씀만 보이고 기록 UI 는 숨겨집니다. D1 콘솔에서 직접
   실행할 때는 콘솔이 한 줄 입력이라 **주석(`--`)을 빼고** create 문만 붙여 넣으세요.
+
+## 랜딩 영상 음원 출처
+
+`public/video/promo.mp4` 의 음악·효과음은 Pixabay 에서 받았습니다
+([Pixabay Content License](https://pixabay.com/service/license-summary/): 상업적 이용 가능, 출처 표기 의무 없음,
+음원 파일 자체의 재배포는 불가). 영상 속 화면의 이름·내용은 지어낸 예시입니다.
+
+- 음악: "Worship Piano Instrumental Peaceful Prayer Music" — Denis-Pavlov-Music
+  (https://pixabay.com/music/modern-classical-worship-piano-instrumental-peaceful-prayer-music-223373/)
+- 효과음: "Soft App Button Tap Sound #5" — Vadim_Makes_Sound (Pixabay 547873),
+  "Soft Bell Ding" — Universfield (485895), "Slow Swoosh" — Universfield (567191)
 
 ## Known issues / 향후 과제
 

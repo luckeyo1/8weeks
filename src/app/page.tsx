@@ -5,6 +5,7 @@ import { getAuthUser } from "@/features/auth/service";
 import { isKakaoEnabled } from "@/features/auth/kakao";
 import { KakaoLoginButton } from "@/features/auth/KakaoLoginButton";
 import { Button } from "@/components/ui/Button";
+import { PromoVideo } from "@/features/landing/PromoVideo";
 
 /**
  * 서비스 소개 랜딩 (색인 허용).
@@ -309,6 +310,23 @@ export default async function LandingPage() {
         {/* 히어로 일러스트 */}
         <section aria-hidden className="my-8">
           <Image src="/hero.png" alt="" width={1000} height={563} priority className="h-auto w-full" />
+        </section>
+
+        {/* 소개 영상: 누르면 재생 (누르기 전에는 영상을 받지 않는다) */}
+        <section className="mb-14 flex flex-col gap-5" aria-labelledby="preview-heading">
+          <SectionHead
+            eyebrow="미리 보기"
+            title={<span id="preview-heading">40초 만에 둘러보기</span>}
+            body="기도제목을 나누고, 함께 기도하고, 말씀까지. 실제 화면으로 보여드려요."
+          />
+          <figure className="flex flex-col gap-2">
+            <PromoVideo />
+            <figcaption className="text-center text-[12px] leading-relaxed text-ink-soft/80">
+              화면 속 이름과 내용은 예시예요
+              <br />
+              음악·효과음: Denis-Pavlov-Music, Universfield, Vadim_Makes_Sound (Pixabay)
+            </figcaption>
+          </figure>
         </section>
 
         {/* 작동 방식 */}
