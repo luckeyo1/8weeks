@@ -12,7 +12,11 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS",
     // 소개 영상만 워커를 먼저 거쳐 Range(206) 응답을 준다 — iOS Safari 재생에 필요 (worker.ts 참고)
-    "run_worker_first": ["/video/*"]
+    "run_worker_first": ["/video/*"],
+    // run_worker_first 를 쓰면 OpenNext 빌드가 요구하는 값: 정적 파일은 정확한 경로로만 준다
+    // (Next 와 같게. /offline.html 이 /offline 으로 리다이렉트되지 않고 그대로 열린다)
+    "html_handling": "none",
+    "not_found_handling": "none"
   },
   "observability": {
     "enabled": true
