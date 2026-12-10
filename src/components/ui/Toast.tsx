@@ -41,7 +41,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       <div
         aria-live="polite"
         aria-atomic="true"
-        className="pointer-events-none fixed inset-x-0 bottom-24 z-[60] flex flex-col items-center gap-2 px-5"
+        className="pointer-events-none fixed inset-x-0 z-[60] flex flex-col items-center gap-2 px-5"
+        // 하단 탭바 위에 뜨도록, 하단 바(안전영역) 높이만큼 더 올린다
+        style={{ bottom: "calc(6rem + env(safe-area-inset-bottom))" }}
       >
         {items.map((t) => (
           <div
