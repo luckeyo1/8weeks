@@ -42,7 +42,9 @@
   }
 
   .app-main {
-    @apply flex-1 px-5 pb-28 pt-4;
+    @apply flex-1 px-5 pt-4;
+    /* 하단 탭바 높이 + 안드로이드/아이폰 하단 바(안전영역)만큼 비워 둔다 */
+    padding-bottom: calc(7rem + env(safe-area-inset-bottom));
   }
 
   .card {
